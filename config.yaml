@@ -1,17 +1,18 @@
 app:
-  bindir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/exec
-  rundir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rheos/run
+  dir:
+    bin: /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/exec
+    run: /scratch4/BMC/gsd-hpcs/Paul.Madden/rheos/run
 data:
   files_copied:
-    https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{{ time.yyyymmdd }}/{{ time.hh }}/atmos/gfs.t{{ time.hh }}z.pgrb2.0p25.f000: '{{ app.rundir }}/gfs.t{{ time.hh }}z.pgrb2.0p25.f000'
+    https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{{ time.yyyymmdd }}/{{ time.hh }}/atmos/gfs.t{{ time.hh }}z.pgrb2.0p25.f000: '{{ app.dir.run }}/gfs.t{{ time.hh }}z.pgrb2.0p25.f000'
 time:
   hh: '{{ cycle.strftime("%H") }}'
   yyyymmdd: '{{ cycle.strftime("%Y%m%d") }}'
 ungrib:
   execution:
-    executable: '{{ app.bindir }}/ungrib.x'
+    executable: '{{ app.dir.bin }}/ungrib.x'
   gribfiles: !list '{{ data.values() | list }}'
-  rundir: '{{ app.rundir }}'
+  rundir: '{{ app.dir.run }}'
   start: !datetime '{{ cycle }}'
   step: 6
   stop: !datetime '{{ cycle }}'
