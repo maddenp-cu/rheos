@@ -1,0 +1,17 @@
+app:
+  bin: /path/to/binaries
+  rundir: /path/to/run
+data:
+  - https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{{ time.yyyymmdd }}/{{ time.hh }}/atmos/gfs.t{{ time.hh }}z.pgrb2.0p25.f000: '{{ app.rundir }}/gfs.t{{ time.hh }}z.pgrb2.0p25.f000'
+time:
+  hh: '{{ cycle.strftime("%H") }}'
+  yyyymmmdd: '{{ cycle.strftime("%Y%m%d") }}'
+ungrib:
+  execution:
+    executable: ungrib.x
+  gribfiles: '{{ data.values() | list }}'
+  rundir: '{{ app.rundir }}'
+  start: !datetime '{{ cycle }}'
+  step: 6
+  stop: !datetime '{{ cycle }}'
+  vtable: Vtable.GFS
