@@ -3,6 +3,7 @@ from pathlib import Path
 
 from pytest import fixture, mark
 
+from rheos.drivers import data
 from rheos.drivers.data import Data
 
 # Fixtures
@@ -64,3 +65,53 @@ def test_data_run(driverobj):
     assert (rundir / "h").read_text() == "b"
     assert (rundir / "l").is_symlink()
     assert (rundir / "l").read_text() == "c"
+
+
+# Schema tests
+
+
+def test_data_schema(config, logcap, tmp_path, validator, with_set):
+    ok = validator(data, tmp_path)
+    # Valid config passes:
+    assert ok(config)
+    # Top-level data key is required:
+    assert not ok({})
+    assert "'data' is a required property" in logcap.text
+    logcap.clear()
+    # Expecting an object:
+    assert not ok(with_set(config, [], "data"))
+    assert "is not of type 'object'" in logcap.text
+    logcap.clear()
+    # Additional top-level properties are allowed:
+    assert ok(with_set(config, "bar", "foo"))
+
+
+def test_data_schema_content(config, logcap, tmp_path, validator, with_del, with_set):
+    ok = validator(data, tmp_path, "properties", "data")
+    cfg = config["data"]
+    # Required:
+    assert not ok(with_del(cfg, "rundir"))
+    assert "'rundir' is a required property" in logcap.text
+    logcap.clear()
+    # Optional, but at least one files_to_* key is required alongside rundir:
+    for key in ("files_to_copy", "files_to_hardlink", "files_to_link"):
+        assert ok({"rundir": cfg["rundir"], key: cfg[key]})
+    assert not ok({"rundir": cfg["rundir"]})
+    assert "does not have enough properties" in logcap.text
+    logcap.clear()
+    # No additional properties:
+    assert not ok(with_set(cfg, "bar", "foo"))
+    assert "Additional properties are not allowed" in logcap.text
+    logcap.clear()
+    # Expecting a string:
+    assert not ok(with_set(cfg, 42, "rundir"))
+    assert "is not of type 'string'" in logcap.text
+    logcap.clear()
+    # Expecting a files-to-stage object:
+    for key in ("files_to_copy", "files_to_hardlink", "files_to_link"):
+        assert not ok(with_set(cfg, "bad", key))
+        assert "is not of type 'object'" in logcap.text
+        logcap.clear()
+        assert not ok(with_set(cfg, {"a": 42}, key))
+        assert "42 is not of type 'fs_src'" in logcap.text
+        logcap.clear()
