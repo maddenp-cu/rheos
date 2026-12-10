@@ -24,6 +24,9 @@ class Data(AssetsCycleBased, FileStager):
 
     @property
     def output(self) -> dict[str, list[Path]]:
+        """
+        Expected output created by this driver.
+        """
         sections = [self.config.get(f"files_to_{x}", {}) for x in ("copy", "hardlink", "link")]
         files: set[Path] = reduce(lambda m, e: m | set(map(Path, e.keys())), sections, set())
         return {"files": sorted(files)}
