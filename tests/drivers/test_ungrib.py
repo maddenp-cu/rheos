@@ -3,7 +3,6 @@ from datetime import UTC, datetime
 from pytest import fixture, mark
 
 from rheos.drivers import ungrib
-from rheos.drivers.ungrib import Ungrib
 from rheos.util import resource_path
 
 # Fixtures
@@ -31,7 +30,7 @@ def cycle():
 
 @fixture
 def driverobj(config, cycle):
-    return Ungrib(cycle=cycle, config=config, batch=True)
+    return ungrib.Ungrib(cycle=cycle, config=config, batch=True)
 
 
 # Tests
@@ -40,7 +39,7 @@ def driverobj(config, cycle):
 @mark.parametrize("batch", [False, True])
 @mark.parametrize("key_path", [None, ["x"]])
 def test_ungrib___init__(batch, config, cycle, key_path):
-    obj = Ungrib(
+    obj = ungrib.Ungrib(
         cycle=cycle, config={"x": config} if key_path else config, key_path=key_path, batch=batch
     )
     assert obj.cycle == cycle

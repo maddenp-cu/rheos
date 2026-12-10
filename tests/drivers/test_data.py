@@ -4,7 +4,6 @@ from pathlib import Path
 from pytest import fixture, mark
 
 from rheos.drivers import data
-from rheos.drivers.data import Data
 
 # Fixtures
 
@@ -36,7 +35,7 @@ def cycle():
 
 @fixture
 def driverobj(config, cycle):
-    return Data(cycle=cycle, config=config)
+    return data.Data(cycle=cycle, config=config)
 
 
 # Tests
@@ -44,13 +43,13 @@ def driverobj(config, cycle):
 
 @mark.parametrize("key_path", [None, ["x"]])
 def test_data___init__(config, cycle, key_path):
-    obj = Data(cycle=cycle, config={"x": config} if key_path else config, key_path=key_path)
+    obj = data.Data(cycle=cycle, config={"x": config} if key_path else config, key_path=key_path)
     assert obj.cycle == cycle
     assert obj.config["rundir"] == config["data"]["rundir"]
 
 
 def test_data_driver_name():
-    assert Data.driver_name() == "data"
+    assert data.Data.driver_name() == "data"
 
 
 def test_data_output(driverobj):
