@@ -28,15 +28,7 @@ class Ungrib(_Ungrib, DriverCycleBased):
         :param key_path: Keys of keys to driver config block.
         :param batch: Run component via the batch system?
         """
-        Driver.__init__(
-            self,
-            cycle=cycle,
-            config=config,
-            key_path=key_path,
-            batch=batch,
-            schema_file=None,
-            controller=None,
-        )
+        Driver.__init__(self, cycle=cycle, config=config, key_path=key_path, batch=batch)
         self._cycle = cycle
 
     @task
