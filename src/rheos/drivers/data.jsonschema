@@ -3,7 +3,7 @@
   "properties": {
     "data": {
       "additionalProperties": false,
-      "minProperties": 1,
+      "minProperties": 2,
       "properties": {
         "files_to_copy": {
           "$ref": "urn:uwtools:files-to-stage"
