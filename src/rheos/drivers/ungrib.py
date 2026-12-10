@@ -27,7 +27,6 @@ class Ungrib(_Ungrib, DriverCycleBased):
 
         :param cycle: The cycle.
         """
-        # Bypass DriverTimeInvariant.__init__ (via _Ungrib), which does not accept 'cycle'.
         Driver.__init__(
             self,
             cycle=cycle,
@@ -42,7 +41,7 @@ class Ungrib(_Ungrib, DriverCycleBased):
     @task
     def vtable(self) -> Iterator:
         """
-        The the Vtable file.
+        The Vtable file.
         """
         dst = self.rundir / "Vtable"
         yield self.taskname(str(dst))

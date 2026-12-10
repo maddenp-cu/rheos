@@ -8,7 +8,7 @@ from uwtools.api.driver import AssetsCycleBased, FileStager
 
 class Data(AssetsCycleBased, FileStager):
     @collection
-    def files(self) -> Iterator:
+    def run(self) -> Iterator:
         """
         Files staged via copying, hardlinking, symlinking.
         """
