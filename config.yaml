@@ -1,6 +1,6 @@
 app:
   bindir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/exec
-  rundir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rheos/run
+  rundir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rheos/run/{{ time.yyyymmdd }}/{{ time.hh }}
 data:
   files_to_copy:
     gfs.t{{ time.hh }}z.pgrb2.0p25.f000: https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{{ time.yyyymmdd }}/{{ time.hh }}/atmos/gfs.t{{ time.hh }}z.pgrb2.0p25.f000
