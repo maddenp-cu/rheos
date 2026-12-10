@@ -1,0 +1,31 @@
+{
+  "additionalProperties": true,
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "files_to_copy": {
+          "$ref": "urn:uwtools:files-to-stage"
+        },
+        "files_to_hardlink": {
+          "$ref": "urn:uwtools:files-to-stage"
+        },
+        "files_to_link": {
+          "$ref": "urn:uwtools:files-to-stage"
+        },
+        "rundir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rundir"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "data"
+  ],
+  "type": "object"
+}
