@@ -37,11 +37,13 @@ line-length = 100
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-  "COM812", # missing-trailing-comma
-  "CPY001", # missing-copyright-notice
-  "D",      # documentation
-  "T201",   # print
-  "UP031",  # printf-string-formatting
+  "COM812",  # missing-trailing-comma
+  "CPY001",  # missing-copyright-notice
+  "D",       # documentation
+  "FBT",     # boolean arguments
+  "PLR09",   # complexity
+  "T201",    # print
+  "UP031",   # printf-string-formatting
 ]
 
 [tool.ruff.lint.per-file-ignores]
