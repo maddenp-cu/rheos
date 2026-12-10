@@ -1,12 +1,33 @@
 from collections.abc import Iterator
+from datetime import datetime
 from functools import reduce
 from pathlib import Path
 
 from iotaa import collection
+from uwtools.api.config import YAMLConfig
 from uwtools.api.driver import AssetsCycleBased, FileStager
 
 
 class Data(AssetsCycleBased, FileStager):
+    """
+    The data driver.
+    """
+
+    def __init__(
+        self,
+        cycle: datetime,
+        config: dict | str | YAMLConfig | Path | None = None,
+        key_path: list | None = None,
+    ) -> None:
+        """
+        The data driver.
+
+        :param cycle: The cycle.
+        :param config: Path to config file (read stdin if missing or None).
+        :param key_path: Keys of keys to driver config block.
+        """
+        super().__init__(cycle=cycle, config=config, key_path=key_path)
+
     @collection
     def run(self) -> Iterator:
         """
