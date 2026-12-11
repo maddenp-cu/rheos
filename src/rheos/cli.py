@@ -1,20 +1,25 @@
 import json
+import re
 import sys
-from argparse import ArgumentParser, HelpFormatter, Namespace, _ArgumentGroup
-from collections.abc import Callable
+import traceback
+from argparse import SUPPRESS, Action, ArgumentParser, HelpFormatter, Namespace, _ArgumentGroup
+from collections.abc import Callable, Sequence
 from datetime import datetime
+from inspect import Parameter, signature
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, NoReturn, get_type_hints
 
+from iotaa import ready, tasknames
 from uwtools.api.logging import use_uwtools_logger
 from uwtools.cli import LEADTIME_DESC, _timedelta_from_str
 
-from rheos.api import config
+from rheos.api import config, drivers
 from rheos.util import pkgname, resource
 
 # Mapping of modes to actions, and of actions to functions plus their arguments (names mapped to
 # ArgumentParser.add_argument() keyword arguments, where names starting with "-" are optional and
-# others are required):
+# others are required). The "run" mode is added at the end of this module, as its actions are
+# derived dynamically from the drivers using functions defined below.
 
 MODES: dict[str, dict[str, tuple[Callable[..., None], dict[str, dict[str, Any]]]]] = {
     "config": {
@@ -62,11 +67,43 @@ def main() -> None:
     args = _parse_args(sys.argv)
     use_uwtools_logger(verbose=args.debug)
     function, arguments = MODES[args.mode][args.action]
-    dests = [name.lstrip("-") for name in arguments]
-    function(**{dest: getattr(args, dest) for dest in dests})
+    dests = [
+        kwargs.get("dest", name.lstrip("-"))
+        for name, kwargs in arguments.items()
+        if kwargs.get("default") != SUPPRESS
+    ]
+    try:
+        function(**{dest: getattr(args, dest) for dest in dests})
+    except Exception as e:  # noqa: BLE001
+        if args.debug:
+            traceback.print_exc()
+        else:
+            print(f"{pkgname}: error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 # Private
+
+
+class _ListTasks(Action):
+    """
+    An argparse action that lists a driver's tasks and exits, ignoring any other arguments.
+    """
+
+    def __init__(self, *args: Any, tasks: list[str], **kwargs: Any) -> None:  # noqa: ANN401
+        kwargs["nargs"] = 0
+        super().__init__(*args, **kwargs)
+        self.tasks = tasks
+
+    def __call__(
+        self,
+        parser: ArgumentParser,
+        namespace: Namespace,  # noqa: ARG002
+        values: str | Sequence[Any] | None,  # noqa: ARG002
+        option_string: str | None = None,  # noqa: ARG002
+    ) -> None:
+        print("".join(f"{x}\n" for x in self.tasks), end="")
+        parser.exit()
 
 
 class _Parser(ArgumentParser):
@@ -133,14 +170,16 @@ def _parse_args(argv: list[str]) -> Namespace:
             action_parser = actions_subparsers.add_parser(
                 action, add_help=False, formatter_class=_formatter
             )
-            positionals = {k: v for k, v in arguments.items() if not k.startswith("-")}
-            if positionals:
+            requireds = {
+                k: v for k, v in arguments.items() if not k.startswith("-") or v.get("required")
+            }
+            if requireds:
                 required = action_parser.add_argument_group("Required arguments")
-                for name, kwargs in positionals.items():
+                for name, kwargs in requireds.items():
                     required.add_argument(name, **kwargs)
             optional = _add_common_args(action_parser, argv[0], debug=True)
             for name, kwargs in arguments.items():
-                if name.startswith("-"):
+                if name not in requireds:
                     optional.add_argument(name, **kwargs)
     args = argv[1:]
     if not args or (len(args) == 1 and args[0] in MODES):
@@ -148,6 +187,73 @@ def _parse_args(argv: list[str]) -> Namespace:
     return parser.parse_args(args)
 
 
+def _driver_arguments(driver: type) -> dict[str, dict[str, Any]]:
+    """
+    Return CLI arguments derived from a driver's constructor signature and docstring.
+    """
+    init = driver.__init__  # type: ignore[misc]
+    docs = dict(re.findall(r":param (\w+): (.+)", init.__doc__ or ""))
+    hints = get_type_hints(init)
+    arguments: dict[str, dict[str, Any]] = {}
+    for name, param in signature(init).parameters.items():
+        if name == "self":
+            continue
+        kwargs: dict[str, Any] = {"dest": name, "help": docs[name]}
+        if name == "config":
+            kwargs.update(type=Path)
+        elif hints[name] is bool:
+            kwargs.update(action="store_true")
+        elif hints[name] is datetime:
+            kwargs.update(type=datetime.fromisoformat)
+        elif hints[name] == list | None:
+            kwargs.update(metavar="KEY[.KEY...]", type=lambda s: s.split("."))
+        else:
+            msg = "Unsupported type %s for argument '%s' of driver %s"
+            raise TypeError(msg % (hints[name], name, driver.__name__))
+        if param.default is Parameter.empty:
+            kwargs["required"] = True
+        arguments["--%s" % name.replace("_", "-")] = kwargs
+    tasks = tasknames(driver)
+    arguments["--list"] = {
+        "action": _ListTasks,
+        "default": SUPPRESS,
+        "help": "List available tasks and exit",
+        "tasks": tasks,
+    }
+    arguments["--partial"] = {
+        "action": "store_true",
+        "help": "Treat partial execution as success",
+    }
+    arguments["--task"] = {"choices": tasks, "help": "Task to execute", "required": True}
+    return dict(sorted(arguments.items()))
+
+
+def _run(driver: type, task: str, *, partial: bool, **kwargs: Any) -> None:  # noqa: ANN401
+    """
+    Instantiate the given driver and execute the given task, exiting with error status if the task
+    did not complete, unless partial execution is acceptable.
+    """
+    node = getattr(driver(**kwargs), task)()
+    if not (partial or ready(node)):
+        sys.exit(1)
+
+
+def _run_actions() -> dict[str, tuple[Callable[..., None], dict[str, dict[str, Any]]]]:
+    """
+    Return the "run" mode's actions, one per driver.
+    """
+    actions = {}
+    for driver in [getattr(drivers, name) for name in drivers.__all__]:
+        actions[driver.driver_name()] = (
+            lambda driver=driver, **kwargs: _run(driver, **kwargs),
+            _driver_arguments(driver),
+        )
+    return dict(sorted(actions.items()))
+
+
 def _version() -> str:
     info = json.loads(resource("info.json"))
     return "version %s" % info["version"]
+
+
+MODES["run"] = _run_actions()

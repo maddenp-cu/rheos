@@ -22,7 +22,7 @@ class Data(AssetsCycleBased, FileStager):
         """
         The data driver.
 
-        :param cycle: The cycle.
+        :param cycle: The cycle, in ISO8601 format (e.g. yyyy-mm-ddThh).
         :param config: Path to config file (read stdin if missing or None).
         :param key_path: Keys of keys to driver config block.
         """
