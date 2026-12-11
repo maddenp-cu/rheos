@@ -13,29 +13,26 @@ from rheos.util import resource_path
 
 
 class Ungrib(_Ungrib, DriverCycleBased):
+    """
+    The ungrib driver.
+    """
+
     def __init__(
         self,
         cycle: datetime,
         config: dict | str | YAMLConfig | Path | None = None,
         key_path: list | None = None,
         batch: bool = False,
-        schema_file: Path | None = None,
-        controller: list | None = None,
     ) -> None:
         """
         The ungrib driver.
 
         :param cycle: The cycle.
+        :param config: Path to config file (read stdin if missing or None).
+        :param key_path: Keys of keys to driver config block.
+        :param batch: Run component via the batch system?
         """
-        Driver.__init__(
-            self,
-            cycle=cycle,
-            config=config,
-            key_path=key_path,
-            batch=batch,
-            schema_file=schema_file,
-            controller=controller,
-        )
+        Driver.__init__(self, cycle=cycle, config=config, key_path=key_path, batch=batch)
         self._cycle = cycle
 
     @task

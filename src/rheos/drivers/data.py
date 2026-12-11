@@ -1,12 +1,33 @@
 from collections.abc import Iterator
+from datetime import datetime
 from functools import reduce
 from pathlib import Path
 
 from iotaa import collection
+from uwtools.api.config import YAMLConfig
 from uwtools.api.driver import AssetsCycleBased, FileStager
 
 
 class Data(AssetsCycleBased, FileStager):
+    """
+    The data driver.
+    """
+
+    def __init__(
+        self,
+        cycle: datetime,
+        config: dict | str | YAMLConfig | Path | None = None,
+        key_path: list | None = None,
+    ) -> None:
+        """
+        The data driver.
+
+        :param cycle: The cycle.
+        :param config: Path to config file (read stdin if missing or None).
+        :param key_path: Keys of keys to driver config block.
+        """
+        super().__init__(cycle=cycle, config=config, key_path=key_path)
+
     @collection
     def run(self) -> Iterator:
         """
@@ -23,7 +44,10 @@ class Data(AssetsCycleBased, FileStager):
         return "data"
 
     @property
-    def output(self) -> dict[str, list[Path]]:
+    def output(self) -> list[Path]:
+        """
+        Expected output created by this driver.
+        """
         sections = [self.config.get(f"files_to_{x}", {}) for x in ("copy", "hardlink", "link")]
         files: set[Path] = reduce(lambda m, e: m | set(map(Path, e.keys())), sections, set())
-        return {"files": sorted(files)}
+        return sorted(files)
