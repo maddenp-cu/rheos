@@ -128,7 +128,7 @@ class _ShowTasks(Action):
         for name in tasknames(self.driver):
             print("  %s" % name)
             if doc := getattr(self.driver, name).__doc__:
-                print("    %s" % doc.strip().split("\n")[0])
+                print("    %s" % doc.strip().split("\n")[0].rstrip(".!?"))
         parser.exit()
 
 
