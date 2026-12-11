@@ -1,5 +1,6 @@
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, contextmanager
+from datetime import datetime, timedelta
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
@@ -16,12 +17,18 @@ def catalog() -> list[str]:
     return sorted(_walk(_root(), []))
 
 
-def compose(configs: Sequence[str | Path], *, realize: bool = False) -> YAMLConfig:
+def compose(
+    configs: Sequence[str | Path],
+    *,
+    cycle: datetime | None = None,
+    leadtime: timedelta | None = None,
+    realize: bool = False,
+) -> YAMLConfig:
     """
     Return the composition of the given configs.
     """
     with _paths(configs) as paths:
-        return YAMLConfig(compose_to_dict(paths, realize=realize))
+        return YAMLConfig(compose_to_dict(paths, cycle=cycle, leadtime=leadtime, realize=realize))
 
 
 def read(key_path: list[str]) -> str:

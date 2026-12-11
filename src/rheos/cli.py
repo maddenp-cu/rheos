@@ -2,10 +2,12 @@ import json
 import sys
 from argparse import ArgumentParser, HelpFormatter, Namespace, _ArgumentGroup
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any, NoReturn
 
 from uwtools.api.logging import use_uwtools_logger
+from uwtools.cli import LEADTIME_DESC, _timedelta_from_str
 
 from rheos.api import config
 from rheos.util import pkgname, resource
@@ -26,8 +28,18 @@ MODES: dict[str, dict[str, tuple[Callable[..., None], dict[str, dict[str, Any]]]
             },
         ),
         "compose": (
-            lambda configs, realize: print(config.compose(configs, realize=realize)),
+            lambda configs, cycle, leadtime, realize: print(
+                config.compose(configs, cycle=cycle, leadtime=leadtime, realize=realize)
+            ),
             {
+                "--cycle": {
+                    "help": "The cycle in ISO8601 format (e.g. yyyy-mm-ddThh)",
+                    "type": datetime.fromisoformat,
+                },
+                "--leadtime": {
+                    "help": f"The leadtime as {LEADTIME_DESC}",
+                    "type": _timedelta_from_str,
+                },
                 "--realize": {"action": "store_true", "help": "Realize the composed config"},
                 "configs": {
                     "help": "Config files, or config resource key paths, to compose",

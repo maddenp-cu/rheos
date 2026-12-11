@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from pytest import fixture, mark
@@ -31,6 +32,30 @@ def test_compose(b, capsys, configs, realize, wrap):
     assert isinstance(result, YAMLConfig)
     assert result.data == {"a": 1, "b": b, "c": 2}
     assert not capsys.readouterr().out
+
+
+@mark.parametrize(
+    ("cycle", "leadtime", "expected"),
+    [
+        (None, None, {"c": "{{ cycle }}", "l": "{{ leadtime }}"}),
+        (
+            datetime.fromisoformat("2026-12-11T06"),
+            None,
+            {"c": "2026-12-11 06:00:00", "l": "{{ leadtime }}"},
+        ),
+        (None, timedelta(hours=3), {"c": "{{ cycle }}", "l": "3:00:00"}),
+        (
+            datetime.fromisoformat("2026-12-11T06"),
+            timedelta(hours=3),
+            {"c": "2026-12-11 06:00:00", "l": "3:00:00"},
+        ),
+    ],
+)
+def test_compose_cycle_leadtime(cycle, expected, leadtime, tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text("c: '{{ cycle }}'\nl: '{{ leadtime }}'\n")
+    result = config.compose([path], cycle=cycle, leadtime=leadtime, realize=True)
+    assert {k: str(v) for k, v in result.data.items()} == expected
 
 
 @mark.parametrize("wrap", [str, Path])
