@@ -1,22 +1,8 @@
 app:
   bindir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/exec
   rundir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rheos/run/{{ time.yyyymmdd }}/{{ time.hh }}
-data:
-  files_to_copy:
-    '{{ time.yyyymmdd }}/gfs.t{{ time.hh }}z.pgrb2.0p25.f000': https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{{ time.yyyymmdd }}/{{ time.hh }}/atmos/gfs.t{{ time.hh }}z.pgrb2.0p25.f000
-  rundir: '{{ app.rundir }}/data'
-time:
-  hh: '{{ cycle.strftime("%H") }}'
-  yyyymmdd: '{{ cycle.strftime("%Y%m%d") }}'
 ungrib:
   execution:
     envcmds:
       - module use /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/modulefiles/rrfs
       - module load ursa.intel
-    executable: '{{ app.bindir }}/ungrib.x'
-  gribfiles: !list '[{% for x in data.files_to_copy.keys() %}{{ data.rundir }}/{{ x }},{% endfor %}]'
-  rundir: '{{ app.rundir }}/ungrib'
-  start: !datetime '{{ cycle }}'
-  step: 6
-  stop: !datetime '{{ cycle }}'
-  vtable: Vtable.GFS
