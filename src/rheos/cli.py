@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import sys
 import traceback
@@ -75,10 +76,9 @@ def main() -> None:
     try:
         function(**{dest: getattr(args, dest) for dest in dests})
     except Exception as e:  # noqa: BLE001
-        if args.debug:
-            traceback.print_exc()
-        else:
-            print(f"{pkgname}: error: {e}", file=sys.stderr)
+        lines = traceback.format_exc().splitlines() if args.debug else [str(e)]
+        for line in lines:
+            logging.error(line)  # noqa: LOG015, TRY400
         sys.exit(1)
 
 
