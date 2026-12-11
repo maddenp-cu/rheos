@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, NoReturn, get_type_hints
 
 from iotaa import ready, tasknames
+from uwtools.api.driver import Assets
 from uwtools.api.logging import use_uwtools_logger
 from uwtools.cli import LEADTIME_DESC, _timedelta_from_str
 
@@ -85,27 +86,6 @@ def main() -> None:
 # Private
 
 
-class _ListTasks(Action):
-    """
-    An argparse action that lists a driver's tasks and exits, ignoring any other arguments.
-    """
-
-    def __init__(self, *args: Any, tasks: list[str], **kwargs: Any) -> None:  # noqa: ANN401
-        kwargs["nargs"] = 0
-        super().__init__(*args, **kwargs)
-        self.tasks = tasks
-
-    def __call__(
-        self,
-        parser: ArgumentParser,
-        namespace: Namespace,  # noqa: ARG002
-        values: str | Sequence[Any] | None,  # noqa: ARG002
-        option_string: str | None = None,  # noqa: ARG002
-    ) -> None:
-        print("".join(f"{x}\n" for x in self.tasks), end="")
-        parser.exit()
-
-
 class _Parser(ArgumentParser):
     """
     An ArgumentParser listing available choices (modes or actions) in its help and errors.
@@ -125,6 +105,31 @@ class _Parser(ArgumentParser):
     def format_help(self) -> str:
         lines = [f"Available {self.label}:", *[f"  {x}" for x in self.choices], ""]
         return super().format_help() + "\n" + "\n".join(lines)
+
+
+class _ShowTasks(Action):
+    """
+    An argparse action that shows a driver's tasks and exits, ignoring any other arguments.
+    """
+
+    def __init__(self, *args: Any, driver: type[Assets], **kwargs: Any) -> None:  # noqa: ANN401
+        kwargs["nargs"] = 0
+        super().__init__(*args, **kwargs)
+        self.driver = driver
+
+    def __call__(
+        self,
+        parser: ArgumentParser,
+        namespace: Namespace,  # noqa: ARG002
+        values: str | Sequence[Any] | None,  # noqa: ARG002
+        option_string: str | None = None,  # noqa: ARG002
+    ) -> None:
+        print("Tasks in %s:" % self.driver.driver_name())
+        for name in tasknames(self.driver):
+            print("  %s" % name)
+            if doc := getattr(self.driver, name).__doc__:
+                print("    %s" % doc.strip().split("\n")[0])
+        parser.exit()
 
 
 def _add_common_args(parser: ArgumentParser, argv0: str, *, debug: bool = False) -> _ArgumentGroup:
@@ -187,7 +192,7 @@ def _parse_args(argv: list[str]) -> Namespace:
     return parser.parse_args(args)
 
 
-def _driver_arguments(driver: type) -> dict[str, dict[str, Any]]:
+def _driver_arguments(driver: type[Assets]) -> dict[str, dict[str, Any]]:
     """
     Return CLI arguments derived from a driver's constructor signature and docstring.
     """
@@ -213,22 +218,25 @@ def _driver_arguments(driver: type) -> dict[str, dict[str, Any]]:
         if param.default is Parameter.empty:
             kwargs["required"] = True
         arguments["--%s" % name.replace("_", "-")] = kwargs
-    tasks = tasknames(driver)
-    arguments["--list"] = {
-        "action": _ListTasks,
+    arguments["--show"] = {
+        "action": _ShowTasks,
         "default": SUPPRESS,
-        "help": "List available tasks and exit",
-        "tasks": tasks,
+        "driver": driver,
+        "help": "Show available tasks and exit",
     }
     arguments["--partial"] = {
         "action": "store_true",
         "help": "Treat partial execution as success",
     }
-    arguments["--task"] = {"choices": tasks, "help": "Task to execute", "required": True}
+    arguments["--task"] = {
+        "choices": tasknames(driver),
+        "help": "Task to execute",
+        "required": True,
+    }
     return dict(sorted(arguments.items()))
 
 
-def _run(driver: type, task: str, *, partial: bool, **kwargs: Any) -> None:  # noqa: ANN401
+def _run(driver: type[Assets], task: str, *, partial: bool, **kwargs: Any) -> None:  # noqa: ANN401
     """
     Instantiate the given driver and execute the given task, exiting with error status if the task
     did not complete, unless partial execution is acceptable.
