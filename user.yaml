@@ -3,6 +3,8 @@ app:
   rundir: /scratch4/BMC/gsd-hpcs/Paul.Madden/rheos/run/{{ time.yyyymmdd }}/{{ time.hh }}
 ungrib:
   execution:
-    envcmds:
-      - module use /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/modulefiles/rrfs
-      - module load ursa.intel
+    envcmds: !list '{{ user.envcmds }}'
+user:
+  envcmds:
+    - module use /scratch4/BMC/gsd-hpcs/Paul.Madden/rrfs-workflow/modulefiles/rrfs
+    - module load ursa.intel
